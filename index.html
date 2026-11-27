@@ -1,1 +1,105 @@
+ 
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control de Cosecha V2</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #f4f6f4;
+  color: #173528;
+  max-width: 500px;
+  margin: auto;
+  padding: 20px;
+}
+button {
+  width: 100%;
+  padding: 16px;
+  margin: 8px 0;
+  background: #245c3c;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-size: 17px;
+}
+#reader {
+  width: 100%;
+}
+#resultado {
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
+  font-size: 22px;
+  text-align: center;
+}
+</style>
+</head>
+<body>
+
+<h1>Control de cosecha</h1>
+<p>Temporada 2026-2027 | Versión 2</p>
+
+<button onclick="iniciar()">Activar cámara</button>
+<div id="reader"></div>
+<div id="resultado">Esperando código QR</div>
+<button onclick="detener()">Detener cámara</button>
+
+<script>
+let scanner = null;
+let ocupado = false;
+
+async function iniciar() {
+  if (scanner || ocupado) return;
+  ocupado = true;
+  try {
+    scanner = new Html5Qrcode("reader");
+    await scanner.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: 220 },
+      function(texto) {
+        const codigo = /^COSECHA:(\d{3})$/.exec(texto.trim());
+        if (!codigo) return;
+        const numero = Number(codigo[1]);
+        if (numero < 1 || numero > 250) return;
+        const mensaje = "QR identificado: " + codigo[1];
+        const resultado = document.getElementById("resultado");
+        if (resultado.textContent !== mensaje) {
+          resultado.textContent = mensaje;
+          navigator.vibrate?.(150);
+        }
+      },
+      function() {}
+    );
+  } catch (error) {
+    scanner = null;
+    document.getElementById("resultado").textContent =
+      "Error de cámara: " + error;
+  } finally {
+    ocupado = false;
+  }
+}
+
+async function detener() {
+  if (!scanner || ocupado) return;
+  ocupado = true;
+  try {
+    await scanner.stop();
+    scanner.clear();
+    scanner = null;
+    document.getElementById("resultado").textContent =
+      "Cámara detenida";
+  } catch (error) {
+    document.getElementById("resultado").textContent =
+      "Error: " + error;
+  } finally {
+    ocupado = false;
+  }
+}
+</script>
+
+</body>
+</html>
 
