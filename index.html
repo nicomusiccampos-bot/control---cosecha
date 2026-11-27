@@ -1,4 +1,4 @@
- 
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -99,6 +99,67 @@ async function detener() {
   }
 }
 </script>
+
+<hr>
+
+<h2>Conexión con Google Sheets</h2>
+
+<input id="claveAPI" type="password"
+  placeholder="Clave de acceso"
+  style="width:100%;padding:14px;box-sizing:border-box;font-size:17px;">
+
+<button onclick="probarConexion()">
+  Probar conexión
+</button>
+
+<p id="estadoAPI" role="status"></p>
+
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbyOT8a7ybvAaHq83hYWef0apaqjnsTO5kTbpSySUaDVrr3KRNlT_KeWriIIi7zw8mjK/exec";
+
+async function probarConexion() {
+  const estado = document.getElementById("estadoAPI");
+  const clave = document.getElementById("claveAPI").value;
+
+  if (!clave) {
+    estado.textContent = "Ingresa tu clave de acceso";
+    return;
+  }
+
+  estado.textContent = "Conectando...";
+
+  try {
+    const respuesta = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain;charset=UTF-8"
+      },
+      body: JSON.stringify({
+        op: "estado",
+        clave: clave
+      }),
+      redirect: "follow"
+    });
+
+    const resultado = await respuesta.json();
+
+    if (!resultado.ok) {
+      throw new Error(resultado.error);
+    }
+
+    const datos = resultado.datos;
+
+    estado.textContent =
+      "Conexión exitosa. Operador: " + datos.role +
+      " | Jornada: " + datos.estado +
+      " | Cosecheros: " + datos.personas.length;
+
+  } catch (error) {
+    estado.textContent = "Error de conexión: " + error.message;
+  }
+}
+</script>
+
 
 </body>
 </html>
